@@ -1,8 +1,10 @@
 import { workingDaysBetween } from "./calendar";
 import { ON_HOLD, STAGE_LABELS } from "./config";
+import { formatDateDay, workingDaysPhrase } from "./format";
 import {
   dueDateFor,
   duplicateRefsByReference,
+  nextStageOf,
   statusOf,
   workingDaysToDue,
   type OrderRecord,
@@ -132,11 +134,64 @@ export function buildShortlist(orders: OrderRecord[], today: string, limit: numb
   };
 }
 
-/** Short label for why an order is on the list, e.g. "2 working days late". */
+/** Short label for why an order is urgent, e.g. "2 working days late". */
 export function describeUrgency(entry: Pick<RankedOrder, "workingDaysToDue" | "status">): string {
   const days = entry.workingDaysToDue;
   if (entry.status === "DELIVERED") return "Delivered";
-  if (days < 0) return `${-days} working ${-days === 1 ? "day" : "days"} late`;
+  if (days < 0) return `${workingDaysPhrase(days)} late`;
   if (days === 0) return "Due today";
-  return `Due in ${days} working ${days === 1 ? "day" : "days"}`;
+  return `Due in ${workingDaysPhrase(days)}`;
+}
+
+/**
+ * Full sentence explaining why an order is ranked where it is.
+ * Used on the Today's list page and in tests so the reason and the ranking
+ * can never drift apart.
+ */
+export function describePickReason(entry: RankedOrder): string {
+  const sentences: string[] = [];
+
+  if (entry.blocked) {
+    sentences.push(
+      `On hold${entry.previousStage ? ` (left from ${entry.previousStage})` : ""} — it can't move until it's taken off hold.`,
+    );
+  }
+
+  const target = formatDateDay(entry.dueDate);
+  if (entry.workingDaysToDue < 0) {
+    sentences.push(`${workingDaysPhrase(entry.workingDaysToDue)} late against a target of ${target}.`);
+  } else if (entry.workingDaysToDue === 0) {
+    sentences.push(`Due today (target ${target}).`);
+  } else {
+    sentences.push(`Due in ${workingDaysPhrase(entry.workingDaysToDue)} (target ${target}).`);
+  }
+
+  if (entry.deadlineSource === "NEEDED_BY") {
+    const needed = formatDateDay(entry.planningDeadline);
+    if (entry.workingDaysToPlanningDeadline < 0) {
+      sentences.push(
+        `The customer needed it ${workingDaysPhrase(entry.workingDaysToPlanningDeadline)} ago (${needed}).`,
+      );
+    } else if (entry.workingDaysToPlanningDeadline === 0) {
+      sentences.push(`The customer needs it today (${needed}), earlier than the service target.`);
+    } else {
+      sentences.push(`The customer needs it ${needed}, earlier than the service target.`);
+    }
+  }
+
+  if (entry.duplicateOf.length > 0) {
+    sentences.push(`Possible duplicate of ${entry.duplicateOf.join(", ")}.`);
+  }
+
+  return sentences.join(" ");
+}
+
+/** What the operations lead would actually do next for this order. */
+export function nextStepLabel(entry: Pick<RankedOrder, "blocked" | "order">): string {
+  if (entry.blocked) {
+    const from = entry.order.heldFrom ? STAGE_LABELS[entry.order.heldFrom] : null;
+    return from ? `Take off hold, back to ${from}` : "Take off hold back to its previous stage";
+  }
+  const next = nextStageOf(entry.order.stage);
+  return next ? `Move to ${STAGE_LABELS[next]}` : "No further step";
 }
