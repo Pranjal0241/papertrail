@@ -12,7 +12,7 @@ PaperTrail is a small order-tracking app for a document-services desk (police ce
 
 ## 1. Run it
 
-Needs Node.js 20.9+ (built and tested on Node 22) and npm. From a fresh clone:
+Needs Node.js 20.9+ (built and tested on Node 22) and npm. From a fresh clone, these **three commands** install, set up the database, run the test suite and start the app:
 
 ```bash
 npm install
@@ -24,12 +24,12 @@ Open <http://localhost:3000> — it redirects to `/orders`.
 
 | Command | What it does |
 | --- | --- |
-| `npm test` | Runs all 101 tests against a throwaway SQLite database (never touches your data). |
+| `npm test` | Re-runs all 101 tests against a throwaway SQLite database (never touches your data). |
 | `npm run db:reset` | Wipes and re-seeds `prisma/dev.db` from `orders.json`. |
 | `npm run build` / `npm start` | Production build / serve. |
 
 - `npm install` also generates the Prisma client (`postinstall`).
-- `npm run setup` generates the client, creates the SQLite schema (`prisma db push`) and seeds the 12 sample orders from `orders.json`.
+- `npm run setup` generates the client, creates the SQLite schema (`prisma db push`), seeds the 12 sample orders from `orders.json`, and finishes by running the 101-test suite so you know the install is sound.
 - `.env` is committed on purpose so there is nothing to configure: `DATABASE_URL="file:./dev.db"` and `APP_TODAY="2027-01-11"`.
 - **Windows / PowerShell:** if the execution policy blocks `npm.ps1`, use `npm.cmd` / `npx.cmd` (e.g. `npm.cmd run dev`) or `cmd /c "npm run dev"`. The `curl` examples below are bash syntax; Git Bash, WSL or macOS/Linux run them as-is.
 
