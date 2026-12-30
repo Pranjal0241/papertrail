@@ -15,7 +15,7 @@ function importNote(
     order.stage === ON_HOLD
       ? `On hold since ${order.stageSince}, left from ${STAGE_LABELS[order.heldFrom as keyof typeof STAGE_LABELS]}.`
       : `Current stage: ${STAGE_LABELS[order.stage as keyof typeof STAGE_LABELS]} since ${order.stageSince}.`;
-  return [`Imported from orders.json. ${state}`, ...notes].join(" ");
+  return [state, ...notes].join(" ");
 }
 
 /**

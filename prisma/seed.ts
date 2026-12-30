@@ -6,6 +6,14 @@ import { dueDateFor, ORDER_STATUSES, statusOf, STATUS_LABELS, type OrderRecord }
 import { seedOrders } from "../src/server/seed";
 
 async function main() {
+  // tsx doesn't read .env automatically (Next.js does), so load it here to make
+  // APP_TODAY and DATABASE_URL in .env behave the same for the seed as for the app.
+  try {
+    process.loadEnvFile();
+  } catch {
+    // No .env file: fall back to real environment variables and the defaults.
+  }
+
   const prisma = new PrismaClient();
   try {
     const file = path.join(process.cwd(), "orders.json");
