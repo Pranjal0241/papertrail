@@ -1,0 +1,48 @@
+// PaperTrail data model.
+// Calendar dates are stored as ISO date strings ("YYYY-MM-DD") so there are no
+// timezone ambiguities. Stage/service values are validated in the domain layer.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Order {
+  id           Int            @id @default(autoincrement())
+  reference    String         @unique
+  customerName String
+  email        String
+  service      String
+  receivedOn   String
+  stage        String
+  stageSince   String
+  neededBy     String?
+  heldFrom     String?
+  holdReason   String?
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  history      HistoryEvent[]
+
+  @@index([stage])
+  @@index([email])
+}
+
+model HistoryEvent {
+  id         Int      @id @default(autoincrement())
+  orderId    Int
+  order      Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  type       String
+  fromStage  String?
+  toStage    String?
+  reason     String?
+  actor      String
+  note       String?
+  occurredOn String
+  createdAt  DateTime @default(now())
+
+  @@index([orderId])
+}
