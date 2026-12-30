@@ -8,6 +8,8 @@ PaperTrail is a small order-tracking app for a document-services desk (police ce
 
 "Today" is fixed at **Monday 11 January 2027** so everybody sees the same numbers.
 
+**Live demo:** <https://papertrail-coral.vercel.app> — hosted free on Vercel + Turso with the same sample data and the same fixed “today”.
+
 ---
 
 ## 1. Run it
@@ -27,7 +29,8 @@ Open <http://localhost:3000> — it redirects to `/orders`.
 | `npm test` | Re-runs all 101 tests against a throwaway SQLite database (never touches your data). |
 | `npm run db:reset` | Wipes and re-seeds `prisma/dev.db` from `orders.json`. |
 | `npm run build` / `npm start` | Production build / serve locally. |
-| `npm run start:prod` | Hosted start: syncs the schema, seeds only if the database is empty, then serves the built app (used on Railway). |
+| `npm run start:prod` | Self-hosted start on a machine with a persistent disk: syncs the schema, seeds only if the database is empty, then serves the built app (not used on Vercel). |
+| `npm run db:init-turso` | One-off setup for the hosted Turso database: creates the schema if missing and seeds only when empty (never wipes existing orders). |
 
 - `npm install` also generates the Prisma client (`postinstall`).
 - `npm run setup` generates the client, creates the SQLite schema (`prisma db push`), seeds the 12 sample orders from `orders.json`, and finishes by running the 101-test suite so you know the install is sound.
@@ -35,6 +38,17 @@ Open <http://localhost:3000> — it redirects to `/orders`.
 - **Windows / PowerShell:** if the execution policy blocks `npm.ps1`, use `npm.cmd` / `npx.cmd` (e.g. `npm.cmd run dev`) or `cmd /c "npm run dev"`. The `curl` examples below are bash syntax; Git Bash, WSL or macOS/Linux run them as-is.
 
 To see a different day, change `APP_TODAY` in `.env` (one place) and run `npm run db:reset` if you want the seed summary reprinted.
+
+### Deployed copy (Vercel + Turso)
+
+The live app runs on Vercel's free Hobby plan. Vercel's serverless filesystem is temporary, so the hosted copy cannot keep a SQLite file; it uses [Turso](https://turso.tech) (hosted SQLite/libSQL, free Starter plan) through Prisma's libSQL driver adapter instead.
+
+- **Same schema, two databases.** `src/server/db.ts` uses the libSQL adapter when `TURSO_DATABASE_URL` is set (on Vercel) and plain SQLite locally and in tests. `tests/setup-env.ts` deletes the `TURSO_*` variables so tests can never reach the hosted database, and local development keeps using `prisma/dev.db`.
+- **Vercel settings:** framework Next.js, Node.js 22.x, and environment variables `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` (injected by the Vercel Turso integration) plus `APP_TODAY=2027-01-11`.
+- **One-off database setup:** Vercel does not run `start:prod`, so the schema and sample data were applied once from a laptop: `vercel link`, `vercel env pull .env.local`, then `npm run db:init-turso`. The script creates the tables from `prisma/turso.sql` if they are missing and seeds only when there are no orders, so it is safe to re-run.
+- **Redeploy:** push to `main` on GitHub — the Vercel project is connected to the repo, so production redeploys automatically — or run `vercel --prod --yes` from the project root.
+
+To deploy your own copy: create a Vercel project, install the Turso integration (it adds the two `TURSO_*` variables), set `APP_TODAY`, pull the variables into `.env.local`, run `npm run db:init-turso` once, then `vercel --prod`.
 
 ## 2. What's in the app
 
@@ -181,6 +195,7 @@ Two tools were new to me: **Prisma** (schema, `db push`, and its typed client ov
 - Walked every page in a browser: status/stage filter combinations and the empty state, moving an order, a hold rejected for an empty reason and retried with one, releasing a hold, stale-order handling with a second tab moving the same order, the delivered order (no actions), the 404 page, shortlist capacities 5/10 and a nonsense limit, and customer lookups with the right email, a wrong email, odd capitalisation and an on-hold order.
 - Sent direct API calls to confirm rule-breaking requests get `400`/`409` and leave the order and its history untouched, and that a successful move persists and appears in history.
 - Recalculated the sample data by hand (working days, due dates, status counts, the top-10 order) and compared with the seed output, the pages and the tests.
+- Checked the live Vercel + Turso deployment: all pages and APIs, a real stage change that persisted and appeared in history, a proper stale-screen 409, the rule rejections (`409`/`400`/`404`), and the customer page's privacy (no hold reason, no email, identical 404s).
 
 **What the AI got wrong (and I changed).** The first draft of a customer-timeline test expected an apostille received Tuesday 4 January to be due Tuesday 12 January. Counting working days (5, 6, 7, 8, 11, 12, 13) shows Day 7 is Wednesday 13 January: the code was right and the test expectation was wrong, so I corrected the expectation to 2027-01-13 and kept the hand count in a comment. Browser checking also caught copy and layout slips it had written — lowercase stage names in "Take off hold, back to received", a duplicate warning that broke "PT-1008" across two lines, the import history note repeating its own title, two "Delivered" badges on a delivered order — and I fixed each. Two configuration problems were also fixed: the Vitest config rename to `.mts` and the Next.js output-tracing warning caused by a parent-folder lockfile.
 
@@ -199,7 +214,9 @@ The browser flows are not automated; they were checked by hand as described abov
 orders.json            the sample data, exactly as supplied (never edited)
 prisma/schema.prisma   Order + HistoryEvent models (SQLite, ISO date strings)
 prisma/seed.ts         entry point for npm run setup / npm run db:reset
-scripts/seed-if-empty.ts  first-boot seed for hosted deployments (never wipes existing data)
+prisma/turso.sql       table SQL for the hosted Turso database (generated from schema.prisma)
+scripts/seed-if-empty.ts  first-boot seed for self-hosted deployments (never wipes existing data)
+scripts/init-turso.ts  one-off Turso schema + empty-only seed (npm run db:init-turso)
 src/lib/               pure, framework-free rules
   dates.ts calendar.ts   ISO date + working-day maths, empty HOLIDAYS set
   orders.ts              applyTransition (single rule engine), status, due dates, history text
@@ -224,14 +241,14 @@ docs/video-script.md   outline used for the 3–5 minute walkthrough
 - No holiday calendar UI — holidays are ignored as instructed; `HOLIDAYS` in `src/lib/calendar.ts` is the single place to add dates.
 - Orders only arrive by seeding from `orders.json`; there is no create, edit, delete or import screen, and `npm run db:reset` intentionally wipes everything.
 - Duplicates are flagged, never merged — that needs a person to confirm with the customer.
-- SQLite with `prisma db push` (no migration history) suits a single-process demo; a real deployment would want Postgres and `prisma migrate`.
+- SQLite locally and Turso (SQLite-compatible libSQL) in the hosted demo, with the schema applied by `prisma db push` / a checked-in SQL script instead of migration history; a service with real traffic would want Postgres and `prisma migrate`.
 - The customer lookup has no rate limiting or lockout; it also shows two demo logins on `/track` so a reviewer can try it without reading `orders.json`.
 
 **Next steps if this went further:**
 
 - Add a "worked on" event with an outcome, so Today's list can learn whether effort actually moves an order, and keep a contact/chase log on each order.
 - Real users/roles, a holiday table, a duplicate-merge flow after customer confirmation, and email notifications when the stage changes.
-- Postgres + migrations for production, and Playwright tests for the browser flows (including the stale-screen and double-click cases).
+- Postgres + Prisma migrations for a real production database, live refresh so a second ops person sees changes without reloading, and Playwright tests for the browser flows (including the stale-screen and double-click cases).
 - A proper import screen with a validation preview, replacing the destructive reset.
 
 **Rough time spent:** about 3 hours in one sitting — ~25 minutes reading the brief and planning, ~60 minutes on the domain rules, API and tests, ~45 minutes on the UI and browser checking, ~20 minutes on the README and video prep. The commit history shows the increments.
