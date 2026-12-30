@@ -180,7 +180,7 @@ export function applyTransition(
       return fail(
         "CONFLICT",
         "STALE_ORDER",
-        `This order has changed since the page loaded (it is now "${STAGE_LABELS[order.stage]}"). Refresh and try again.`,
+        `This order has changed since the page loaded (it is now "${STAGE_LABELS[order.stage]}"). Check the latest stage and try again.`,
       );
     }
   }
