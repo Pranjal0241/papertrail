@@ -4,7 +4,9 @@ import { sampleOrders } from "./sample-orders";
 import {
   buildShortlist,
   DEFAULT_SHORTLIST_LIMIT,
+  describePickReason,
   describeUrgency,
+  nextStepLabel,
   parseShortlistLimit,
   rankOpenOrders,
 } from "@/lib/shortlist";
@@ -126,6 +128,50 @@ describe("shortlist rules on single orders", () => {
     expect(describeUrgency({ status: "AT_RISK", workingDaysToDue: 1 })).toBe("Due in 1 working day");
     expect(describeUrgency({ status: "ON_TRACK", workingDaysToDue: 4 })).toBe("Due in 4 working days");
     expect(describeUrgency({ status: "DELIVERED", workingDaysToDue: -8 })).toBe("Delivered");
+  });
+});
+
+describe("shortlist explanations", () => {
+  const ranked = rankOpenOrders(sampleOrders(), TODAY);
+  const byRef = new Map(ranked.map((entry) => [entry.order.reference, entry]));
+
+  it("explains a late order against its target date", () => {
+    expect(describePickReason(byRef.get("PT-1001")!)).toBe(
+      "2 working days late against a target of Thu 7 Jan.",
+    );
+  });
+
+  it("explains an order due today", () => {
+    expect(describePickReason(byRef.get("PT-1002")!)).toBe("Due today (target Mon 11 Jan).");
+  });
+
+  it("mentions a customer needed-by date that beats the target, and possible duplicates", () => {
+    expect(describePickReason(byRef.get("PT-1007")!)).toBe(
+      "Due in 2 working days (target Wed 13 Jan). The customer needs it Tue 12 Jan, earlier than the service target. Possible duplicate of PT-1008.",
+    );
+  });
+
+  it("explains why a held order ranks last", () => {
+    expect(describePickReason(byRef.get("PT-1009")!)).toBe(
+      "On hold (left from Documents checked) — it can't move until it's taken off hold. 3 working days late against a target of Wed 6 Jan.",
+    );
+  });
+
+  it("flags a customer needed-by date that has already passed", () => {
+    const [entry] = rankOpenOrders(
+      [makeOrder({ service: "POLICE_CERT", receivedOn: "2027-01-04", neededBy: "2027-01-08" })],
+      TODAY,
+    );
+    expect(describePickReason(entry)).toBe(
+      "Due in 5 working days (target Mon 18 Jan). The customer needed it 1 working day ago (Fri 8 Jan).",
+    );
+  });
+
+  it("says what the next step would be", () => {
+    expect(nextStepLabel(byRef.get("PT-1001")!)).toBe("Move to Issued");
+    expect(nextStepLabel(byRef.get("PT-1003")!)).toBe("Move to Documents checked");
+    expect(nextStepLabel(byRef.get("PT-1009")!)).toBe("Take off hold, back to Documents checked");
+    expect(nextStepLabel(byRef.get("PT-1004")!)).toBe("Take off hold, back to Received");
   });
 });
 
