@@ -45,7 +45,7 @@ const STAGE_COPY: Record<Stage, { headline: string; message: string }> = {
 
 /** Deliberately vague: hold reasons are internal free text. */
 export const CUSTOMER_HOLD_MESSAGE =
-  "Work on your order is paused. Our team will contact you if we need anything from you.";
+  "Our team will contact you if we need anything from you.";
 
 export interface CustomerStep {
   key: Stage;
