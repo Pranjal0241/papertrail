@@ -48,7 +48,7 @@ The live app runs on Vercel's free Hobby plan. Vercel's serverless filesystem is
 - **One-off database setup:** Vercel does not run `start:prod`, so the schema and sample data were applied once from a laptop: `vercel link`, `vercel env pull .env.local`, then `npm run db:init-turso`. The script creates the tables from `prisma/turso.sql` if they are missing and seeds only when there are no orders, so it is safe to re-run.
 - **Redeploy:** push to `main` on GitHub — the Vercel project is connected to the repo, so production redeploys automatically — or run `vercel --prod --yes` from the project root.
 
-To deploy your own copy: create a Vercel project, install the Turso integration (it adds the two `TURSO_*` variables), set `APP_TODAY`, pull the variables into `.env.local`, run `npm run db:init-turso` once, then `vercel --prod`.
+To deploy your own copy: create a Vercel project, install the Turso integration (it adds the two `TURSO_*` variables), set `APP_TODAY`, pull the variables into `.env.local`, run `npm run db:init-turso` once, then `vercel --prod`. `.env.local` is git-ignored; delete it after setup if you want local `npm run dev` to keep using `prisma/dev.db` instead of the hosted database.
 
 ## 2. What's in the app
 

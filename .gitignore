@@ -19,4 +19,5 @@ coverage/
 npm-debug.log*
 
 .vercel
-.env*
+# Local secrets only; .env is committed on purpose (see README).
+.env*.local
