@@ -6,17 +6,23 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "start:prod": "prisma db push --skip-generate && tsx scripts/seed-if-empty.ts && next start",
     "test": "vitest run",
     "test:watch": "vitest",
     "setup": "prisma generate && prisma db push && tsx prisma/seed.ts && vitest run",
     "db:reset": "prisma db push --force-reset && tsx prisma/seed.ts",
     "postinstall": "prisma generate"
   },
+  "engines": {
+    "node": "22.x"
+  },
   "dependencies": {
     "@prisma/client": "^6.19.3",
     "next": "^15.5.31",
+    "prisma": "^6.19.3",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
+    "tsx": "^4.23.18",
     "zod": "^4.0.0"
   },
   "devDependencies": {
@@ -25,9 +31,7 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "postcss": "^8.5.35",
-    "prisma": "^6.19.3",
     "tailwindcss": "^4.3.5",
-    "tsx": "^4.23.18",
     "typescript": "^5.9.3",
     "vitest": "^5.1.2"
   }

@@ -13,6 +13,7 @@ prisma/*.db-journal
 prisma/test-*.db*
 
 # misc
+.railway/
 coverage/
 .DS_Store
 npm-debug.log*

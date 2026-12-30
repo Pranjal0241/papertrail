@@ -12,7 +12,7 @@ PaperTrail is a small order-tracking app for a document-services desk (police ce
 
 ## 1. Run it
 
-Needs Node.js 20.9+ (built and tested on Node 22) and npm. From a fresh clone, these **three commands** install, set up the database, run the test suite and start the app:
+Needs Node.js 22 (built and tested on Node 22.17) and npm. From a fresh clone, these **three commands** install, set up the database, run the test suite and start the app:
 
 ```bash
 npm install
@@ -26,7 +26,8 @@ Open <http://localhost:3000> — it redirects to `/orders`.
 | --- | --- |
 | `npm test` | Re-runs all 101 tests against a throwaway SQLite database (never touches your data). |
 | `npm run db:reset` | Wipes and re-seeds `prisma/dev.db` from `orders.json`. |
-| `npm run build` / `npm start` | Production build / serve. |
+| `npm run build` / `npm start` | Production build / serve locally. |
+| `npm run start:prod` | Hosted start: syncs the schema, seeds only if the database is empty, then serves the built app (used on Railway). |
 
 - `npm install` also generates the Prisma client (`postinstall`).
 - `npm run setup` generates the client, creates the SQLite schema (`prisma db push`), seeds the 12 sample orders from `orders.json`, and finishes by running the 101-test suite so you know the install is sound.
@@ -198,6 +199,7 @@ The browser flows are not automated; they were checked by hand as described abov
 orders.json            the sample data, exactly as supplied (never edited)
 prisma/schema.prisma   Order + HistoryEvent models (SQLite, ISO date strings)
 prisma/seed.ts         entry point for npm run setup / npm run db:reset
+scripts/seed-if-empty.ts  first-boot seed for hosted deployments (never wipes existing data)
 src/lib/               pure, framework-free rules
   dates.ts calendar.ts   ISO date + working-day maths, empty HOLIDAYS set
   orders.ts              applyTransition (single rule engine), status, due dates, history text
