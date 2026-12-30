@@ -1,0 +1,63 @@
+@import "tailwindcss";
+
+/*
+  PaperTrail visual language: a warm paper desk, ink text, one deep teal brand
+  colour, a stamp-red for anything late and amber for "at risk".
+*/
+@theme {
+  --font-sans: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --font-display: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --font-mono: "Cascadia Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+
+  --color-paper: #f5f1e8;
+  --color-paper-deep: #ebe5d8;
+  --color-card: #fffdf8;
+  --color-ink: #1f1c18;
+  --color-ink-soft: #5c554a;
+  --color-ink-faint: #877f72;
+  --color-line: #d9d1c1;
+  --color-line-soft: #e9e3d7;
+
+  --color-brand: #155e54;
+  --color-brand-deep: #0e463f;
+  --color-brand-soft: #e1efeb;
+
+  --color-stamp: #b23a2b;
+  --color-stamp-soft: #f9e7e2;
+
+  --color-amber-deep: #8a5310;
+  --color-amber-soft: #fbeed3;
+
+  --color-hold-deep: #4a3a80;
+  --color-hold-soft: #ece8f7;
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+  }
+
+  body {
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+  }
+
+  ::selection {
+    background-color: var(--color-brand);
+    color: var(--color-card);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
