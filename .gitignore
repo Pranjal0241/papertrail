@@ -17,3 +17,6 @@ prisma/test-*.db*
 coverage/
 .DS_Store
 npm-debug.log*
+
+.vercel
+.env*

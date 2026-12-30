@@ -11,12 +11,15 @@
     "test:watch": "vitest",
     "setup": "prisma generate && prisma db push && tsx prisma/seed.ts && vitest run",
     "db:reset": "prisma db push --force-reset && tsx prisma/seed.ts",
+    "db:init-turso": "tsx scripts/init-turso.ts",
     "postinstall": "prisma generate"
   },
   "engines": {
     "node": "22.x"
   },
   "dependencies": {
+    "@libsql/client": "^0.8.1",
+    "@prisma/adapter-libsql": "^6.19.3",
     "@prisma/client": "^6.19.3",
     "next": "^15.5.31",
     "prisma": "^6.19.3",

@@ -25,12 +25,13 @@ function importNote(
 export async function seedOrders(db: PrismaClient, rawOrders: unknown): Promise<SeedSummary> {
   const imported = normalizeImportedOrders(rawOrders);
 
-  await db.$transaction(async (tx) => {
-    await tx.historyEvent.deleteMany();
-    await tx.order.deleteMany();
-
-    for (const { order, notes } of imported) {
-      await tx.order.create({
+  // Batch form of $transaction: one atomic transaction, and no 5-second
+  // interactive-transaction timeout, which a network database (Turso) can hit.
+  await db.$transaction([
+    db.historyEvent.deleteMany(),
+    db.order.deleteMany(),
+    ...imported.map(({ order, notes }) =>
+      db.order.create({
         data: {
           ...order,
           history: {
@@ -45,9 +46,9 @@ export async function seedOrders(db: PrismaClient, rawOrders: unknown): Promise<
             },
           },
         },
-      });
-    }
-  });
+      }),
+    ),
+  ]);
 
   return {
     orders: imported.length,
